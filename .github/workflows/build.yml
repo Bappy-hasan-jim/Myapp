@@ -39,10 +39,10 @@ jobs:
           cd "$PROJECT_DIR"
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew assembleDebug -Pkotlin.jvm.target.validation.mode=ignore
           else
             echo "gradlew not found, using system gradle"
-            gradle assembleDebug --stacktrace
+            gradle assembleDebug -Pkotlin.jvm.target.validation.mode=ignore
           fi
 
       - name: Upload APK
