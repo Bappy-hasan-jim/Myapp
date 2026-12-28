@@ -1,4 +1,4 @@
-name: Build Carrom AI Live APK
+name: Build Debug APK
 
 on:
   push:
@@ -9,28 +9,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          java-version: "17"
+          distribution: "temurin"
 
-      - name: Unzip and Build Debug APK
-        run: |
-          mkdir -p project_src
-          ZIP_FILE=$(ls CarromAILive_Ultimate_Edition*.zip 2>/dev/null || ls *.zip | head -n 1)
-          echo "Building from: $ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d project_src
-          GRADLE_FILE=$(find project_src -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
-          cd "$(dirname "$GRADLE_FILE")"
-          gradle assembleDebug
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
-      - name: Upload APK
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CarromAI-Live-APK
-          path: "**/build/outputs/apk/debug/*.apk"
-          if-no-files-found: error
+          name: carrom-ai-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
