@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Carrom AI Live APK
 
 on:
   push:
@@ -18,65 +18,19 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Unzip project and apply fix
+      - name: Unzip and Build Debug APK
         run: |
           mkdir -p project_src
-          ZIP_FILE=$(ls *.zip | head -n 1)
-          echo "Unzipping: $ZIP_FILE"
+          ZIP_FILE=$(ls CarromAILive_Ultimate_Edition*.zip 2>/dev/null || ls *.zip | head -n 1)
+          echo "Building from: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d project_src
-          GRADLE_FILE=$(find project_src -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
-          PROJECT_DIR=$(dirname "$GRADLE_FILE")
-          cat << 'EOF' > "$PROJECT_DIR/app/build.gradle.kts"
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-
-          android {
-              namespace = "com.example.carromai"
-              compileSdk = 35
-
-              defaultConfig {
-                  applicationId = "com.example.carromai"
-                  minSdk = 26
-                  targetSdk = 35
-                  versionCode = 1
-                  versionName = "0.1-prototype"
-              }
-
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          }
-
-          dependencies {
-              implementation("androidx.activity:activity-ktx:1.9.3")
-          }
-          EOF
-          echo "Fixed app/build.gradle.kts:"
-          cat "$PROJECT_DIR/app/build.gradle.kts"
-
-      - name: Build Debug APK
-        run: |
-          GRADLE_FILE=$(find project_src -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
-          PROJECT_DIR=$(dirname "$GRADLE_FILE")
-          echo "Found project at: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
-          if [ -f "./gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
+          GRADLE_FILE=$(find project_src -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
+          cd "$(dirname "$GRADLE_FILE")"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CarromAI-APK
-          path: "**/build/outputs/apk/**/*.apk"
+          name: CarromAI-Live-APK
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
