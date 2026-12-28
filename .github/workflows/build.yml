@@ -18,31 +18,60 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Unzip project
+      - name: Unzip project and apply fix
         run: |
           mkdir -p project_src
           ZIP_FILE=$(ls *.zip | head -n 1)
           echo "Unzipping: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d project_src
-          ls -la project_src
+          GRADLE_FILE=$(find project_src -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          cat << 'EOF' > "$PROJECT_DIR/app/build.gradle.kts"
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.example.carromai"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.example.carromai"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "0.1-prototype"
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.activity:activity-ktx:1.9.3")
+          }
+          EOF
+          echo "Fixed app/build.gradle.kts:"
+          cat "$PROJECT_DIR/app/build.gradle.kts"
 
       - name: Build Debug APK
         run: |
           GRADLE_FILE=$(find project_src -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "No settings.gradle found inside zip!"
-            find project_src -maxdepth 4
-            exit 1
-          fi
           PROJECT_DIR=$(dirname "$GRADLE_FILE")
           echo "Found project at: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug -Pkotlin.jvm.target.validation.mode=ignore
+            ./gradlew assembleDebug
           else
-            echo "gradlew not found, using system gradle"
-            gradle assembleDebug -Pkotlin.jvm.target.validation.mode=ignore
+            gradle assembleDebug
           fi
 
       - name: Upload APK
